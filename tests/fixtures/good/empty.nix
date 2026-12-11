@@ -1,7 +1,5 @@
-# No data, and empty raw blocks, give an empty config: OpenTofu rejects an empty resource block.
+# No data gives an empty config: the typed render's empty terraform_data type is left out, because
+# OpenTofu rejects an empty resource block.
 {
-  demo = {
-    resources.terraform_data.nothing = { };
-    data.terraform_remote_state.nothing = { };
-  };
+  demo.items = { };
 }

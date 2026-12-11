@@ -93,10 +93,14 @@ func (w Work) plan(ctx context.Context, nixArgs []string) (bool, error) {
 		return false, err
 	}
 	if h := w.tool.Hooks.AfterGuard; h != nil {
+		before, _ := os.ReadFile(w.Path(PlanFile))
 		held, err := h(ctx, &w, config)
-		// The hook may plan again with another config: that plan passes the guards too.
-		if err == nil && !bytes.Equal(held, config) {
-			err = w.guard(ctx, held)
+		// The hook may plan again, with the same config or another: that plan passes the guards too.
+		if err == nil {
+			after, _ := os.ReadFile(w.Path(PlanFile))
+			if !bytes.Equal(held, config) || !bytes.Equal(before, after) {
+				err = w.guard(ctx, held)
+			}
 		}
 		if err != nil {
 			w.dropPlan()

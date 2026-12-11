@@ -77,6 +77,19 @@ func TestStateRestore(t *testing.T) {
 	}
 }
 
+func TestStateRestoreNeverReplaces(t *testing.T) {
+	dir, in := t.TempDir(), filepath.Join(t.TempDir(), "state.enc.json")
+	state := filepath.Join(dir, stateFile)
+	// Another writer (not bedrock: the lock does not stop it) makes a state while sops runs.
+	fakeTools(t, map[string]string{"sops": "echo other >" + state + "; echo restored"})
+	if code, _ := runTool(t, Tool{}, dir, "state", "restore", in); code != exitFailed {
+		t.Errorf("restore over a new state = %d, want %d", code, exitFailed)
+	}
+	if got, _ := os.ReadFile(state); string(got) != "other\n" {
+		t.Errorf("restore replaced the new state: %q", got)
+	}
+}
+
 func TestStatePassThrough(t *testing.T) {
 	dir := t.TempDir()
 	log := fakeTools(t, map[string]string{"tofu": "exit 0"})

@@ -92,7 +92,7 @@ func (w Work) saveState(cmd *cobra.Command, file string) error {
 	if _, err := os.Stat(state); err != nil {
 		return fmt.Errorf("no state to save: %w", err)
 	}
-	return w.sopsInto(cmd, file, 0o644, "--encrypt", "--input-type", "json", "--output-type", "json",
+	return w.sopsInto(cmd, file, 0o644, true, "--encrypt", "--input-type", "json", "--output-type", "json",
 		"--filename-override", file, state)
 }
 
@@ -110,12 +110,13 @@ func (w Work) restoreState(cmd *cobra.Command, file string) error {
 	if _, err := os.Stat(state); err == nil {
 		return fmt.Errorf("refusing to restore: %s exists", state)
 	}
-	return w.sopsInto(cmd, state, 0o600, "--decrypt", "--input-type", "json", "--output-type", "json", file)
+	return w.sopsInto(cmd, state, 0o600, false, "--decrypt", "--input-type", "json", "--output-type", "json", file)
 }
 
 // sopsInto runs sops with the output going to a temporary file next to dest, then renames it to
-// dest: a failed sops leaves dest as it was.
-func (w Work) sopsInto(cmd *cobra.Command, dest string, mode os.FileMode, args ...string) error {
+// dest: a failed sops leaves dest as it was. Without replace, a dest that exists by then (made by
+// a writer the lock does not stop) is an error and stays as it is.
+func (w Work) sopsInto(cmd *cobra.Command, dest string, mode os.FileMode, replace bool, args ...string) error {
 	tmp, err := os.CreateTemp(filepath.Dir(dest), ".sops-*")
 	if err != nil {
 		return err
@@ -133,5 +134,11 @@ func (w Work) sopsInto(cmd *cobra.Command, dest string, mode os.FileMode, args .
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), dest)
+	if replace {
+		return os.Rename(tmp.Name(), dest)
+	}
+	if err := os.Link(tmp.Name(), dest); err != nil {
+		return fmt.Errorf("refusing to restore: %w", err)
+	}
+	return nil
 }

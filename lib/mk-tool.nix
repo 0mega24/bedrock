@@ -49,9 +49,9 @@ let
     };
   };
 
-  # An empty block is left out: OpenTofu rejects an empty resource block.
-  prune =
-    bs: lib.filterAttrs (_: v: v != { }) (lib.mapAttrs (_: lib.filterAttrs (_: v: v != { })) bs);
+  # A type with no objects is left out: OpenTofu rejects an empty resource block. An object with
+  # an empty body stays (terraform_data needs no arguments).
+  prune = lib.filterAttrs (_: v: v != { });
 
   # The raw blocks that the typed options already make: never a silent override.
   clashes =

@@ -126,6 +126,24 @@ func TestPlanGuardsAgainAfterANewConfig(t *testing.T) {
 	}
 }
 
+func TestPlanGuardsAgainAfterANewPlan(t *testing.T) {
+	planTools(t, noImports)
+	guards := 0
+	tl := Tool{Hooks: Hooks{
+		Guard: func(context.Context, *Work, []byte, []byte) error { guards++; return nil },
+		// A hook that plans again with the same config: the new saved plan must pass the guards.
+		AfterGuard: func(_ context.Context, w *Work, config []byte) ([]byte, error) {
+			return config, os.WriteFile(w.Path(PlanFile), []byte("another plan"), 0o644)
+		},
+	}}
+	if code, out := runTool(t, tl, t.TempDir(), "plan", ".#x"); code != exitChanges {
+		t.Fatalf("plan exit = %d: %s", code, out)
+	}
+	if guards != 2 {
+		t.Errorf("the Guard hook ran %d times, want 2 (the plan, and the new plan)", guards)
+	}
+}
+
 func TestPlanRefusesAnImportThatChanges(t *testing.T) {
 	const shown = `{"resource_changes": [{"address": "a.b", "change": {"actions": ["update"],
 		"before": {"k": 1}, "after": {"k": 2}, "importing": {"id": "x"}}}]}`
