@@ -11,3 +11,9 @@
 /docs/plans/
 /docs/progress.md
 /docs/model-routing.md
+
+# Public repo: code, tests and the README only. Working notes, docs and decision records stay local.
+/docs
+/spec
+/AGENTS.md
+/CLAUDE.md
