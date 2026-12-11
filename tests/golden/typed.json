@@ -1,0 +1,12 @@
+{
+  "resource": {
+    "terraform_data": {
+      "a": {
+        "input": "one"
+      },
+      "b": {
+        "input": "two"
+      }
+    }
+  }
+}
