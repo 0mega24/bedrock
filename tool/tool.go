@@ -64,6 +64,12 @@ type Hooks struct {
 	AfterApply func(ctx context.Context, w *Work) error
 }
 
+// ExitCode is an error that a command of the tool returns to end with that exit code and no message,
+// as quarry adopt does for a result that is not an error.
+type ExitCode int
+
+func (c ExitCode) Error() string { return fmt.Sprintf("exit code %d", int(c)) }
+
 // usageError marks a wrong command line, which exits with exitUsage.
 type usageError struct{ error }
 
@@ -80,6 +86,10 @@ func run(ctx context.Context, t Tool, args []string, stdout, stderr io.Writer) i
 	root := newRoot(&t, stdout, stderr, &code)
 	root.SetArgs(args)
 	if err := root.ExecuteContext(ctx); err != nil {
+		var exit ExitCode
+		if errors.As(err, &exit) {
+			return int(exit)
+		}
 		fmt.Fprintf(stderr, "%s: %v\n", t.Name, err)
 		if errors.As(err, &usageError{}) {
 			fmt.Fprintln(stderr, root.UsageString())

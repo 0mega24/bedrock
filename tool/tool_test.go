@@ -284,3 +284,10 @@ func TestLock(t *testing.T) {
 		unlock()
 	}
 }
+
+func TestExtraCommandExitCode(t *testing.T) {
+	tl := Tool{Extra: []*cobra.Command{{Use: "hello", RunE: func(*cobra.Command, []string) error { return ExitCode(3) }}}}
+	if code, out := runTool(t, tl, t.TempDir(), "hello"); code != 3 || out != "" {
+		t.Errorf("ExitCode(3) = %d, output %q; want 3 and no output", code, out)
+	}
+}
