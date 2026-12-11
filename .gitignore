@@ -1,0 +1,13 @@
+/result
+/result-*
+/.direnv/
+# OpenTofu working files and state never go in git unencrypted.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+# Working notes for agents stay local: this repo is public.
+/docs/briefs/
+/docs/plans/
+/docs/progress.md
+/docs/model-routing.md
