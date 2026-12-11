@@ -305,3 +305,10 @@ func TestPlanHelpOfTheTool(t *testing.T) {
 		t.Errorf("plan --help of a tool with no text of its own lacks the default example:\n%s", out)
 	}
 }
+
+func TestExtraCommandUsage(t *testing.T) {
+	tl := Tool{Extra: []*cobra.Command{{Use: "hello", RunE: func(*cobra.Command, []string) error { return Usagef("hello takes %d arguments", 0) }}}}
+	if code, out := runTool(t, tl, t.TempDir(), "hello"); code != exitUsage || !strings.Contains(out, "hello takes 0 arguments") {
+		t.Errorf("Usagef = %d: %s", code, out)
+	}
+}

@@ -16,7 +16,7 @@ func stateCmd(work func() (Work, error), noArgs func(string) cobra.PositionalArg
 	oneFile := func(what string) cobra.PositionalArgs {
 		return func(_ *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return usageError{fmt.Errorf("state %s takes one FILE", what)}
+				return UsageError{fmt.Errorf("state %s takes one FILE", what)}
 			}
 			return nil
 		}
@@ -26,7 +26,7 @@ func stateCmd(work func() (Work, error), noArgs func(string) cobra.PositionalArg
 		Short: "Save, restore and change the OpenTofu state",
 		Args:  noArgs("state"),
 		RunE: func(*cobra.Command, []string) error {
-			return usageError{errors.New("name a state command")}
+			return UsageError{errors.New("name a state command")}
 		},
 	}
 	save := &cobra.Command{
