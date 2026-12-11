@@ -248,22 +248,22 @@ func TestWorkDir(t *testing.T) {
 	t.Setenv("MY_TOOL_DIR", "")
 	t.Setenv("XDG_STATE_HOME", "")
 	t.Setenv("HOME", "/home/u")
-	if got, err := workDir("my-tool"); err != nil || got != "/home/u/.local/state/my-tool" {
-		t.Errorf("workDir() = %q, %v", got, err)
+	if got, err := WorkDir("my-tool"); err != nil || got != "/home/u/.local/state/my-tool" {
+		t.Errorf("WorkDir() = %q, %v", got, err)
 	}
 	t.Setenv("XDG_STATE_HOME", "/state")
-	if got, _ := workDir("my-tool"); got != "/state/my-tool" {
-		t.Errorf("workDir() with XDG_STATE_HOME = %q", got)
+	if got, _ := WorkDir("my-tool"); got != "/state/my-tool" {
+		t.Errorf("WorkDir() with XDG_STATE_HOME = %q", got)
 	}
 	t.Setenv("MY_TOOL_DIR", "/here")
-	if got, _ := workDir("my-tool"); got != "/here" {
-		t.Errorf("workDir() with MY_TOOL_DIR = %q", got)
+	if got, _ := WorkDir("my-tool"); got != "/here" {
+		t.Errorf("WorkDir() with MY_TOOL_DIR = %q", got)
 	}
 	t.Setenv("MY_TOOL_DIR", "")
 	t.Setenv("XDG_STATE_HOME", "")
 	t.Setenv("HOME", "")
-	if _, err := workDir("my-tool"); err == nil {
-		t.Error("workDir() with no HOME gave no error")
+	if _, err := WorkDir("my-tool"); err == nil {
+		t.Error("WorkDir() with no HOME gave no error")
 	}
 }
 

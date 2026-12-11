@@ -90,8 +90,9 @@ func run(ctx context.Context, t Tool, args []string, stdout, stderr io.Writer) i
 	return code
 }
 
-// workDir is $<NAME>_DIR, else a folder of the tool in the user's state folder.
-func workDir(name string) (string, error) {
+// WorkDir is $<NAME>_DIR, else a folder of the tool in the user's state folder. A command of the
+// tool (Extra) that works in the folder takes it from here.
+func WorkDir(name string) (string, error) {
 	if dir := os.Getenv(strings.ToUpper(strings.ReplaceAll(name, "-", "_")) + "_DIR"); dir != "" {
 		return dir, nil
 	}
@@ -121,7 +122,7 @@ func (t *Tool) checkEnv() error {
 
 func newRoot(t *Tool, stdout, stderr io.Writer, code *int) *cobra.Command {
 	work := func() (Work, error) {
-		dir, err := workDir(t.Name)
+		dir, err := WorkDir(t.Name)
 		return Work{Dir: dir, Stdout: stdout, Stderr: stderr, tool: t}, err
 	}
 	noArgs := func(what string) cobra.PositionalArgs {
