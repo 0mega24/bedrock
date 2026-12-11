@@ -34,6 +34,11 @@ type Tool struct {
 	// (SLATE_DIR).
 	Name string
 
+	// PlanLong (empty: the core's text) is the long help of plan, for a tool whose checks differ.
+	// PlanExample is its example line.
+	PlanLong    string
+	PlanExample string
+
 	// Env names the provider token variables: plan and apply fail early when one is unset.
 	Env []string
 
@@ -191,6 +196,13 @@ refuses.`,
 			}
 			return err
 		},
+	}
+
+	if t.PlanLong != "" {
+		planCmd.Long = t.PlanLong
+	}
+	if t.PlanExample != "" {
+		planCmd.Example = t.PlanExample
 	}
 
 	applyCmd := &cobra.Command{

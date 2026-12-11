@@ -291,3 +291,17 @@ func TestExtraCommandExitCode(t *testing.T) {
 		t.Errorf("ExitCode(3) = %d, output %q; want 3 and no output", code, out)
 	}
 }
+
+func TestPlanHelpOfTheTool(t *testing.T) {
+	tl := Tool{PlanLong: "Plan the fleet.", PlanExample: "  bedrock-test plan .#fleet"}
+	_, out := runTool(t, tl, t.TempDir(), "plan", "--help")
+	for _, want := range []string{"Plan the fleet.", "bedrock-test plan .#fleet"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("plan --help lacks %q:\n%s", want, out)
+		}
+	}
+	_, out = runTool(t, Tool{}, t.TempDir(), "plan", "--help")
+	if !strings.Contains(out, "bedrock-test plan .#bedrock-test") {
+		t.Errorf("plan --help of a tool with no text of its own lacks the default example:\n%s", out)
+	}
+}
