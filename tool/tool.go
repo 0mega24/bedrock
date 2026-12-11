@@ -34,6 +34,11 @@ type Tool struct {
 	// (SLATE_DIR).
 	Name string
 
+	// PlanLong (empty: the core's text) is the long help of plan, for a tool whose checks differ.
+	// PlanExample is its example line.
+	PlanLong    string
+	PlanExample string
+
 	// Env names the provider token variables: plan and apply fail early when one is unset.
 	Env []string
 
@@ -64,8 +69,20 @@ type Hooks struct {
 	AfterApply func(ctx context.Context, w *Work) error
 }
 
-// usageError marks a wrong command line, which exits with exitUsage.
-type usageError struct{ error }
+// ExitCode is an error that a command of the tool returns to end with that exit code and no message,
+// as quarry adopt does for a result that is not an error.
+type ExitCode int
+
+func (c ExitCode) Error() string { return fmt.Sprintf("exit code %d", int(c)) }
+
+// UsageError marks a wrong command line, which exits with 64 and shows the usage. A command of the
+// tool (Extra) returns it for its own wrong arguments.
+type UsageError struct{ error }
+
+// Usagef is the error of a command of the tool (Extra) for its own wrong arguments.
+func Usagef(format string, args ...any) error {
+	return UsageError{fmt.Errorf(format, args...)}
+}
 
 // Main runs the tool and exits.
 func Main(t Tool) {
@@ -80,8 +97,12 @@ func run(ctx context.Context, t Tool, args []string, stdout, stderr io.Writer) i
 	root := newRoot(&t, stdout, stderr, &code)
 	root.SetArgs(args)
 	if err := root.ExecuteContext(ctx); err != nil {
+		var exit ExitCode
+		if errors.As(err, &exit) {
+			return int(exit)
+		}
 		fmt.Fprintf(stderr, "%s: %v\n", t.Name, err)
-		if errors.As(err, &usageError{}) {
+		if errors.As(err, &UsageError{}) {
 			fmt.Fprintln(stderr, root.UsageString())
 			return exitUsage
 		}
@@ -90,8 +111,9 @@ func run(ctx context.Context, t Tool, args []string, stdout, stderr io.Writer) i
 	return code
 }
 
-// workDir is $<NAME>_DIR, else a folder of the tool in the user's state folder.
-func workDir(name string) (string, error) {
+// WorkDir is $<NAME>_DIR, else a folder of the tool in the user's state folder. A command of the
+// tool (Extra) that works in the folder takes it from here.
+func WorkDir(name string) (string, error) {
 	if dir := os.Getenv(strings.ToUpper(strings.ReplaceAll(name, "-", "_")) + "_DIR"); dir != "" {
 		return dir, nil
 	}
@@ -121,13 +143,13 @@ func (t *Tool) checkEnv() error {
 
 func newRoot(t *Tool, stdout, stderr io.Writer, code *int) *cobra.Command {
 	work := func() (Work, error) {
-		dir, err := workDir(t.Name)
+		dir, err := WorkDir(t.Name)
 		return Work{Dir: dir, Stdout: stdout, Stderr: stderr, tool: t}, err
 	}
 	noArgs := func(what string) cobra.PositionalArgs {
 		return func(_ *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				return usageError{fmt.Errorf("%s takes no arguments", what)}
+				return UsageError{fmt.Errorf("%s takes no arguments", what)}
 			}
 			return nil
 		}
@@ -140,17 +162,17 @@ func newRoot(t *Tool, stdout, stderr io.Writer, code *int) *cobra.Command {
 		SilenceErrors: true,
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				return usageError{fmt.Errorf("unknown command %q", args[0])}
+				return UsageError{fmt.Errorf("unknown command %q", args[0])}
 			}
 			return nil
 		},
 		RunE: func(*cobra.Command, []string) error {
-			return usageError{errors.New("name a command")}
+			return UsageError{errors.New("name a command")}
 		},
 	}
 	root.SetOut(stdout)
 	root.SetErr(stderr)
-	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return usageError{err} })
+	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return UsageError{err} })
 
 	planCmd := &cobra.Command{
 		Use:   "plan NIX-BUILD-ARGS...",
@@ -168,7 +190,7 @@ refuses.`,
 				return cmd.Help()
 			}
 			if len(args) == 0 {
-				return usageError{fmt.Errorf("plan needs the nix build arguments of the config, such as .#%s", t.Name)}
+				return UsageError{fmt.Errorf("plan needs the nix build arguments of the config, such as .#%s", t.Name)}
 			}
 			w, err := work()
 			if err != nil {
@@ -180,6 +202,13 @@ refuses.`,
 			}
 			return err
 		},
+	}
+
+	if t.PlanLong != "" {
+		planCmd.Long = t.PlanLong
+	}
+	if t.PlanExample != "" {
+		planCmd.Example = t.PlanExample
 	}
 
 	applyCmd := &cobra.Command{

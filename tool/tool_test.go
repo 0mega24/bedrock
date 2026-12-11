@@ -248,22 +248,22 @@ func TestWorkDir(t *testing.T) {
 	t.Setenv("MY_TOOL_DIR", "")
 	t.Setenv("XDG_STATE_HOME", "")
 	t.Setenv("HOME", "/home/u")
-	if got, err := workDir("my-tool"); err != nil || got != "/home/u/.local/state/my-tool" {
-		t.Errorf("workDir() = %q, %v", got, err)
+	if got, err := WorkDir("my-tool"); err != nil || got != "/home/u/.local/state/my-tool" {
+		t.Errorf("WorkDir() = %q, %v", got, err)
 	}
 	t.Setenv("XDG_STATE_HOME", "/state")
-	if got, _ := workDir("my-tool"); got != "/state/my-tool" {
-		t.Errorf("workDir() with XDG_STATE_HOME = %q", got)
+	if got, _ := WorkDir("my-tool"); got != "/state/my-tool" {
+		t.Errorf("WorkDir() with XDG_STATE_HOME = %q", got)
 	}
 	t.Setenv("MY_TOOL_DIR", "/here")
-	if got, _ := workDir("my-tool"); got != "/here" {
-		t.Errorf("workDir() with MY_TOOL_DIR = %q", got)
+	if got, _ := WorkDir("my-tool"); got != "/here" {
+		t.Errorf("WorkDir() with MY_TOOL_DIR = %q", got)
 	}
 	t.Setenv("MY_TOOL_DIR", "")
 	t.Setenv("XDG_STATE_HOME", "")
 	t.Setenv("HOME", "")
-	if _, err := workDir("my-tool"); err == nil {
-		t.Error("workDir() with no HOME gave no error")
+	if _, err := WorkDir("my-tool"); err == nil {
+		t.Error("WorkDir() with no HOME gave no error")
 	}
 }
 
@@ -282,5 +282,33 @@ func TestLock(t *testing.T) {
 		t.Errorf("lock() after unlock: %v", err)
 	} else {
 		unlock()
+	}
+}
+
+func TestExtraCommandExitCode(t *testing.T) {
+	tl := Tool{Extra: []*cobra.Command{{Use: "hello", RunE: func(*cobra.Command, []string) error { return ExitCode(3) }}}}
+	if code, out := runTool(t, tl, t.TempDir(), "hello"); code != 3 || out != "" {
+		t.Errorf("ExitCode(3) = %d, output %q; want 3 and no output", code, out)
+	}
+}
+
+func TestPlanHelpOfTheTool(t *testing.T) {
+	tl := Tool{PlanLong: "Plan the fleet.", PlanExample: "  bedrock-test plan .#fleet"}
+	_, out := runTool(t, tl, t.TempDir(), "plan", "--help")
+	for _, want := range []string{"Plan the fleet.", "bedrock-test plan .#fleet"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("plan --help lacks %q:\n%s", want, out)
+		}
+	}
+	_, out = runTool(t, Tool{}, t.TempDir(), "plan", "--help")
+	if !strings.Contains(out, "bedrock-test plan .#bedrock-test") {
+		t.Errorf("plan --help of a tool with no text of its own lacks the default example:\n%s", out)
+	}
+}
+
+func TestExtraCommandUsage(t *testing.T) {
+	tl := Tool{Extra: []*cobra.Command{{Use: "hello", RunE: func(*cobra.Command, []string) error { return Usagef("hello takes %d arguments", 0) }}}}
+	if code, out := runTool(t, tl, t.TempDir(), "hello"); code != exitUsage || !strings.Contains(out, "hello takes 0 arguments") {
+		t.Errorf("Usagef = %d: %s", code, out)
 	}
 }
